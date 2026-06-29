@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="健身打卡">
+<meta name="theme-color" content="#1d1d1f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>健身打卡</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--sub:#8e8e93;--sep:#e5e5ea;
+  --blue:#007aff;--green:#34c759;--red:#ff3b30;--orange:#ff9500;
+  --purple:#af52de;--yellow:#ffd60a;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);
+  font-family:-apple-system,'PingFang SC','SF Pro Text',sans-serif;
+  font-size:15px;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+
+/* ── LAYOUT ──────────────────────── */
+.app{display:flex;flex-direction:column;height:100dvh}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.bottom-nav{
+  display:grid;grid-template-columns:repeat(5,1fr);
+  border-top:1px solid var(--sep);
+  background:rgba(250,250,252,.92);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  padding-bottom:env(safe-area-inset-bottom)
+}
+.nav-btn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;padding:8px 0;border:none;background:transparent;
+  color:var(--sub);font-size:10.5px;cursor:pointer;transition:color .15s
+}
+.nav-btn .ni{font-size:24px;line-height:1}
+.nav-btn.active{color:var(--blue)}
+
+/* ── TABS ─────────────────────────── */
+.tab{display:none;padding:14px 14px 28px}
+.tab.active{display:block}
+
+/* ── HOME ─────────────────────────── */
+.today-card{
+  background:linear-gradient(145deg,#1a1a1e,#2d2d32);
+  color:#fff;border-radius:22px;padding:22px 20px 18px;margin-bottom:16px
+}
+.today-card .tdate{font-size:13px;opacity:.55;margin-bottom:2px}
+.today-card .tday{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.today-card .twk{
+  display:inline-block;margin-top:12px;font-size:12px;font-weight:600;
+  padding:4px 12px;border-radius:8px;background:rgba(255,255,255,.14)
+}
+
+.week-row{display:flex;justify-content:space-between;padding:0 4px;margin-bottom:18px}
+.dot-wrap{display:flex;flex-direction:column;align-items:center;gap:5px}
+.dot-wrap .dlbl{font-size:11px;color:var(--sub)}
+.dot-circle{
+  width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:700;
+  border:2px solid var(--sep);color:#ccc;transition:all .25s
+}
+.dot-circle.done{background:var(--green);border-color:var(--green);color:#fff;font-size:18px}
+.dot-circle.today-undone{border:2.5px solid var(--blue);color:var(--blue);font-weight:800}
+.dot-circle.future{background:var(--bg);color:#ddd;border-color:#eee}
+
+.checkin-btn{
+  width:100%;padding:19px 16px;border-radius:18px;border:none;
+  font-size:17px;font-weight:800;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .15s,box-shadow .15s;margin-bottom:14px;
+  letter-spacing:-.2px
+}
+.checkin-btn:active{transform:scale(.97)}
+.btn-ready{background:var(--green);color:#fff;box-shadow:0 4px 18px rgba(52,199,89,.4)}
+.btn-done{background:#e9fbe9;color:#1a7a33}
+.btn-rest{background:var(--card);color:var(--sub);border:1.5px solid var(--sep);font-size:14px;box-shadow:none}
+
+.undo-wrap{text-align:center;margin:-6px 0 14px}
+.undo-btn{background:none;border:none;color:var(--sub);font-size:13px;cursor:pointer;padding:4px 8px}
+
+.streak-card{
+  background:var(--card);border-radius:18px;padding:18px 20px;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 1px 5px rgba(0,0,0,.07)
+}
+.streak-num{font-size:42px;font-weight:900;color:var(--orange);line-height:1}
+.streak-lbl{font-size:12px;color:var(--sub);margin-top:2px}
+.streak-fire{font-size:44px}
+.streak-msg{font-size:13px;color:var(--sub);margin-top:4px;text-align:right}
+
+/* ── CARDS ─────────────────────────── */
+.card{background:var(--card);border-radius:18px;margin-bottom:11px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.chdr{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
+.chdr-l{display:flex;align-items:center;gap:11px}
+.dbadge{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.chdr h3{font-size:15px;font-weight:700;line-height:1.2}
+.chdr .meta{font-size:12px;color:var(--sub);margin-top:2px}
+.chev{color:#c8c8cd;transition:transform .22s;font-size:14px;font-weight:600}
+.chdr.open .chev{transform:rotate(90deg)}
+.cbody{display:none;border-top:1px solid #f2f2f7}
+.cbody.open{display:block}
+
+/* ── EXERCISE ────────────────────────── */
+.ei{padding:11px 16px;border-bottom:1px solid #f7f7f7}
+.ei:last-child{border:none}
+.ei-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ei-name{font-weight:700;font-size:14px}
+.ei-en{font-size:11.5px;color:var(--sub);margin:2px 0 5px}
+.badge{font-size:12px;font-weight:700;border-radius:7px;padding:3px 9px;flex-shrink:0}
+.tips p{font-size:12.5px;color:#555;line-height:1.5;margin-bottom:1px}
+.tips p::before{content:"→ ";color:#ccc}
+.strip{padding:9px 16px;font-size:12.5px;color:var(--sub);background:#fafafa}
+.strip b{color:var(--text)}
+
+/* ── HIIT ───────────────────────────── */
+.hiit-g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;padding:10px 16px 16px}
+.hchip{background:#f5f5f7;border-radius:11px;padding:9px 4px;text-align:center;font-size:12px;font-weight:600}
+.hchip small{display:block;color:var(--sub);font-weight:400;margin-top:2px;font-size:11px}
+
+/* ── DIET ───────────────────────────── */
+.mcard{
+  background:linear-gradient(145deg,#1a1a1e,#2d2d32);color:#fff;
+  border-radius:22px;padding:20px;margin-bottom:14px
+}
+.mcard h3{font-size:15px;font-weight:700;margin-bottom:12px}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mc{background:rgba(255,255,255,.12);border-radius:13px;padding:11px;text-align:center}
+.mc .v{font-size:20px;font-weight:800}
+.mc .l{font-size:11px;opacity:.65;margin-top:3px}
+.slbl{font-size:12px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 8px}
+.mcard2{background:var(--card);border-radius:16px;margin-bottom:10px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.mhdr{padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #f5f5f5}
+.mcal{margin-left:auto;font-size:12px;color:var(--sub);background:#f5f5f7;border-radius:8px;padding:3px 9px;font-weight:600}
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:7px 16px;border-bottom:1px solid #f9f9f9;font-size:13.5px}
+.mrow:last-child{border:none}
+.mrow .qty{font-size:12px;color:var(--sub)}
+.pb{background:#e8f5e9;color:#2e7d32;font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:3px}
+.food2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.fcrd{background:var(--card);border-radius:14px;padding:13px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.fcrd h4{font-size:11px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.04em;margin-bottom:7px}
+.fcrd div{font-size:13px;line-height:1.8}
+
+/* ── RECORDS ─────────────────────────── */
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.sbox{background:var(--card);border-radius:16px;padding:16px 10px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.sbox .sv{font-size:28px;font-weight:900}
+.sbox .sl{font-size:11px;color:var(--sub);margin-top:4px}
+.cal-wrap{background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:12px}
+.cal-wrap h4{font-size:13px;font-weight:700;margin-bottom:10px}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cdlbl{text-align:center;font-size:10px;color:var(--sub);padding-bottom:5px}
+.cc{aspect-ratio:1;border-radius:4px;background:#f0f0f5}
+.cc.done{background:var(--green)}
+.cc.today{box-shadow:0 0 0 2px var(--blue)}
+.hist-wrap{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.hrow{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid #f7f7f7;gap:13px}
+.hrow:last-child{border:none}
+.hicon{width:34px;height:34px;border-radius:9px;background:#e9fbe9;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.hname{font-size:14px;font-weight:600}
+.hdate{font-size:12px;color:var(--sub);margin-top:1px}
+
+/* ── MEASUREMENTS ──────────────── */
+.meas-form{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.meas-form h4{font-size:14px;font-weight:700;margin-bottom:12px}
+.meas-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.meas-inp{display:flex;flex-direction:column;gap:4px}
+.meas-inp label{font-size:11px;color:var(--sub);font-weight:600}
+.meas-inp input{border:1.5px solid var(--sep);border-radius:10px;padding:9px 12px;font-size:16px;background:var(--bg);color:var(--text);outline:none;-webkit-appearance:none}
+.meas-inp input:focus{border-color:var(--blue)}
+.save-meas-btn{width:100%;padding:13px;border-radius:12px;border:none;background:var(--blue);color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.meas-history{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:12px}
+.mrow2{display:grid;grid-template-columns:80px 1fr 1fr 1fr 1fr;gap:4px;align-items:center;padding:10px 14px;border-bottom:1px solid #f7f7f7;font-size:13px}
+.mrow2:last-child{border:none}
+.mrow2.hdr{background:#f9f9fb;font-size:11px;font-weight:700;color:var(--sub)}
+
+/* ── GUIDE TAB ─────────────────── */
+.phase-banner{border-radius:18px;padding:18px 20px;color:#fff;margin-bottom:14px}
+.ph-p1{background:linear-gradient(135deg,#ec4899,#f9a8d4)}
+.ph-p2{background:linear-gradient(135deg,#3b82f6,#93c5fd)}
+.ph-p3{background:linear-gradient(135deg,#10b981,#6ee7b7)}
+.phase-banner .pw{font-size:11px;opacity:.8;margin-bottom:2px}
+.phase-banner .pt{font-size:20px;font-weight:800}
+.phase-banner .ps{font-size:13px;opacity:.8;margin-top:4px}
+.shop-card{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:12px}
+.shop-hdr{padding:12px 16px;font-size:13px;font-weight:700;color:#fff}
+.shop-item-row{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #f7f7f7}
+.shop-item-row:last-child{border:none}
+.shop-cb{width:22px;height:22px;border:2px solid var(--sep);border-radius:6px;flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.shop-cb.checked{background:var(--green);border-color:var(--green);color:#fff}
+.shop-name{flex:1;font-size:13.5px}
+.shop-p{font-size:12px;color:var(--sub)}
+.supp-row{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid #f7f7f7}
+.supp-row:last-child{border:none}
+.supp-icon{font-size:28px;flex-shrink:0}
+.supp-name{font-size:14px;font-weight:700}
+.supp-tag{display:inline-block;font-size:10px;font-weight:700;border-radius:5px;padding:1px 7px;margin:2px 0 4px}
+.t-must{background:#fce7f3;color:#db2777}
+.t-rec{background:#dbeafe;color:#1d4ed8}
+.t-opt{background:#f3f4f6;color:#6b7280}
+.supp-desc{font-size:12.5px;color:var(--sub);line-height:1.5}
+.yt-btn{display:inline-flex;align-items:center;gap:5px;background:#ff0000;color:#fff;border-radius:7px;padding:4px 10px;font-size:11px;font-weight:700;text-decoration:none;margin-top:6px;letter-spacing:.2px}
+.yt-btn::before{content:'▶'}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="content">
+
+  <!-- ══════ HOME ══════ -->
+  <div class="tab active" id="tab-home">
+   <div class="today-card">
+    <div class="tdate" id="tdate"></div>
+    <div class="tday" id="tday"></div>
+    <div class="twk" id="twk"></div>
+   </div>
+   <div class="week-row" id="weekRow"></div>
+   <button class="checkin-btn" id="cbtn" onclick="handleCheckin()"></button>
+   <div class="undo-wrap" id="undoWrap" style="display:none">
+    <button class="undo-btn" onclick="handleUndo()">↩ 撤销今日打卡</button>
+   </div>
+   <div class="streak-card">
+    <div>
+     <div class="streak-num" id="snum">0</div>
+     <div class="streak-lbl">连续打卡天数 🔥</div>
+    </div>
+    <div style="text-align:right">
+     <div class="streak-fire" id="sfire">💪</div>
+     <div class="streak-msg" id="smsg">今天开始吧！</div>
+    </div>
+   </div>
+  </div>
+
+  <!-- ══════ TRAINING ══════ -->
+  <div class="tab" id="tab-train">
+
+   <div class="strip" style="background:#fff0f5;border-radius:14px;margin-bottom:8px;line-height:1.7">
+    🎯 <b>专属方案：</b>燃腹部侧腰脂肪 · 修饰腿型矫正外翻 · 手臂肩膀线条 · 每天60–70min
+   </div>
+
+   <!-- D1 -->
+   <div class="card">
+    <div class="chdr" onclick="tog(this)">
+     <div class="chdr-l"><div class="dbadge" style="background:#ffe5e5">🔴</div>
+      <div><h3>周一 — HIIT燃脂 + 腹部核心</h3><div class="meta">最大燃脂 · 约65分钟</div></div></div>
+     <span class="chev">›</span></div>
+    <div class="cbody">
+     <div class="strip">🔥 <b>热身5min：</b>开合跳×40 + 高抬腿×30s + 动态拉伸</div>
+     <div class="strip">⚡ <b>HIIT 20min</b> — 40秒做 / 20秒休 × 4轮（轮间休90s）</div>
+     <div class="hiit-g">
+      <div class="hchip">🏋️ 波比跳<small>Burpee</small></div>
+      <div class="hchip">⚡ 高抬腿<small>High Knees</small></div>
+      <div class="hchip">🦵 深蹲跳<small>Jump Squat</small></div>
+      <div class="hchip">🧗 山地爬<small>Mt. Climber</small></div>
+      <div class="hchip">🦘 侧弓步<small>Lateral Lunge</small></div>
+      <div class="hchip">🏃 冲刺跑<small>Sprint 10m</small></div>
+     </div>
+     <div class="strip" style="margin-top:8px">💪 <b>腹部核心（HIIT后接着做）</b></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">卷腹</span><span class="badge" style="background:#ffe5e5;color:#c0392b">3×20</span></div>
+      <div class="ei-en">Crunch · 上腹</div>
+      <div class="tips"><p>下背贴地，只抬肩胛骨，呼气时用力收腹</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">反向卷腹 🔑</span><span class="badge" style="background:#ffe5e5;color:#c0392b">3×15</span></div>
+      <div class="ei-en">Reverse Crunch · 专攻下腹赘肉</div>
+      <div class="tips"><p>双腿抬90°，用腹部发力将臀微微卷离地面</p><p>不靠惯性，动作要慢</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">俄罗斯转体 🔑</span><span class="badge" style="background:#ffe5e5;color:#c0392b">4×25</span></div>
+      <div class="ei-en">Russian Twist · 消侧腰拜拜肉关键动作</div>
+      <div class="tips"><p>坐姿后倾45°，脚离地，双手左右轮流触地或持3–5kg哑铃</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">侧平板 🔑</span><span class="badge" style="background:#ffe5e5;color:#c0392b">3×35s/侧</span></div>
+      <div class="ei-en">Side Plank · 打造腰线</div>
+      <div class="tips"><p>身体侧面一条直线，臀不下沉，视线向前</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">死虫</span><span class="badge" style="background:#ffe5e5;color:#c0392b">3×10/侧</span></div>
+      <div class="ei-en">Dead Bug · 深层核心稳定</div>
+      <div class="tips"><p>平躺，右臂+左腿同时慢伸直，腰背全程贴地</p></div></div>
+     <div class="strip">🧘 <b>拉伸5min：</b>猫牛式 · 婴儿式 · 脊柱扭转</div>
+    </div>
+   </div>
+
+   <!-- D2 -->
+   <div class="card">
+    <div class="chdr" onclick="tog(this)">
+     <div class="chdr-l"><div class="dbadge" style="background:#e5f7ed">🟢</div>
+      <div><h3>周二 — 腿臀 · 矫正外翻</h3><div class="meta">腿型修饰 · 约70分钟 · 最重要！</div></div></div>
+     <span class="chev">›</span></div>
+    <div class="cbody">
+     <div class="strip">🔥 <b>热身激活（必做！）：</b>弹力带蚌式×20 + 臀桥×15 + 侧走×10步/侧</div>
+     <div class="strip" style="background:#e8f9ef">✅ <b>外翻（X型腿）重点：</b>需要强化臀中肌，深蹲时主动意识膝盖推向外，不要内扣</div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">弹力带蚌式开合 🔑</span><span class="badge" style="background:#e5f7ed;color:#1e8449">4×20/侧</span></div>
+      <div class="ei-en">Clamshell · 矫正外翻核心动作</div>
+      <div class="tips"><p>侧卧，膝盖弯90°，上方膝盖向上打开，脚跟并拢不分开</p><p>顶端停顿1秒感受臀中肌收缩，这是矫正外翻最关键的肌肉</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">弹力带侧走 🔑</span><span class="badge" style="background:#e5f7ed;color:#1e8449">3×15步/侧</span></div>
+      <div class="ei-en">Band Walk · 强化髋外展肌群</div>
+      <div class="tips"><p>弹力带套膝盖上方，半蹲姿势横向移动</p><p>步伐要小而有控制，保持持续张力</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">相扑深蹲</span><span class="badge" style="background:#e5f7ed;color:#1e8449">4×12</span></div>
+      <div class="ei-en">Sumo Squat · 宽站距，强化内收肌+臀</div>
+      <div class="tips"><p>脚尖指向45°外，膝盖主动推向脚尖方向</p><p>握一个哑铃14–20kg放胸前，蹲至大腿平行</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">罗马尼亚硬拉</span><span class="badge" style="background:#e5f7ed;color:#1e8449">3×12</span></div>
+      <div class="ei-en">Romanian Deadlift · 10–16kg/手</div>
+      <div class="tips"><p>髋向后推，感受大腿后侧充分拉伸，不弯腰</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">臀推 🔑</span><span class="badge" style="background:#e5f7ed;color:#1e8449">4×15</span></div>
+      <div class="ei-en">Hip Thrust · 翘臀最有效动作</div>
+      <div class="tips"><p>顶端臀肌用力夹紧停顿1秒，膝盖向外推（不要内扣）</p><p>加弹力带效果翻倍，同时矫正外翻</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">单腿臀桥</span><span class="badge" style="background:#e5f7ed;color:#1e8449">3×12/侧</span></div>
+      <div class="ei-en">Single-leg Glute Bridge · 修饰腿型</div>
+      <div class="tips"><p>一腿悬空，感受支撑腿臀部发力，两侧对比找弱侧</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">侧卧臀外展</span><span class="badge" style="background:#e5f7ed;color:#1e8449">3×20/侧</span></div>
+      <div class="ei-en">Side-lying Hip Abduction · 矫正外翻</div>
+      <div class="tips"><p>侧躺，上方腿缓慢抬高再放下，不借腰部</p><p>可加弹力带增加难度</p></div></div>
+     <div class="strip">🧘 <b>拉伸15min（必做！）：</b>鸽子式60s/侧 · 蝴蝶式90s · 大腿内侧 · 小腿拉伸</div>
+    </div>
+   </div>
+
+   <!-- D3 -->
+   <div class="card">
+    <div class="chdr" onclick="tog(this)">
+     <div class="chdr-l"><div class="dbadge" style="background:#fff4e5">🟡</div>
+      <div><h3>周三 — 肩膀 + 手臂</h3><div class="meta">修饰上身线条 · 约60分钟</div></div></div>
+     <span class="chev">›</span></div>
+    <div class="cbody">
+     <div class="strip">🔥 <b>热身：</b>肩绕环×20 + 弹力带W字×15 + 俯卧撑×10</div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">哑铃坐姿肩推</span><span class="badge" style="background:#fff4e5;color:#d68910">4×10</span></div>
+      <div class="ei-en">Seated DB Shoulder Press · 6–10kg/手</div>
+      <div class="tips"><p>坐直不借腰，推起至耳朵旁，不完全锁定</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">侧平举 🔑</span><span class="badge" style="background:#fff4e5;color:#d68910">4×15</span></div>
+      <div class="ei-en">Lateral Raise · 3–5kg（要轻！）</div>
+      <div class="tips"><p>拇指略低于小拇指，慢速控制，肩部打开视觉上变宽</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">反向飞鸟</span><span class="badge" style="background:#fff4e5;color:#d68910">3×15</span></div>
+      <div class="ei-en">Rear Delt Fly · 后肩/改善驼背</div>
+      <div class="tips"><p>俯身双臂向侧展开，顶峰停顿，感受肩胛骨收拢</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">哑铃弯举</span><span class="badge" style="background:#fff4e5;color:#d68910">3×12</span></div>
+      <div class="ei-en">Dumbbell Curl · 6–8kg/手</div>
+      <div class="tips"><p>上臂固定不晃，放下慢3秒，感受二头拉伸</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">锤式弯举</span><span class="badge" style="background:#fff4e5;color:#d68910">3×12</span></div>
+      <div class="ei-en">Hammer Curl · 前臂+肱肌</div>
+      <div class="tips"><p>拇指朝上，动作与弯举一致</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">三头绳索下压 / 椅撑</span><span class="badge" style="background:#fff4e5;color:#d68910">3×15</span></div>
+      <div class="ei-en">Tricep Pushdown / Chair Dip · 消拜拜肉</div>
+      <div class="tips"><p>上臂贴紧身体，只动前臂，底端停顿1秒</p></div></div>
+     <div class="strip">🏃 <b>有氧15min：</b>椭圆机或快走 心率120–135bpm，轻松燃脂</div>
+    </div>
+   </div>
+
+   <!-- D4 -->
+   <div class="card">
+    <div class="chdr" onclick="tog(this)">
+     <div class="chdr-l"><div class="dbadge" style="background:#e5f0ff">🔵</div>
+      <div><h3>周四 — 燃侧腰 + 有氧</h3><div class="meta">专攻侧腰+下腹 · 约65分钟</div></div></div>
+     <span class="chev">›</span></div>
+    <div class="cbody">
+     <div class="strip">🔥 <b>热身：</b>慢跑5min + 侧弯×10/侧 + 躯干扭转×15</div>
+     <div class="strip">🏃 <b>有氧 20min：</b>跑步机8–9km/h 或椭圆机，心率130–145bpm，先做有氧再做腹部</div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">俄罗斯转体加重 🔑</span><span class="badge" style="background:#e5f0ff;color:#2980b9">4×25</span></div>
+      <div class="ei-en">Weighted Russian Twist · 侧腰</div>
+      <div class="tips"><p>手持4–6kg哑铃，脚离地，旋转幅度要大</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">哑铃侧弯</span><span class="badge" style="background:#e5f0ff;color:#2980b9">3×20/侧</span></div>
+      <div class="ei-en">DB Side Bend · 腰线塑造</div>
+      <div class="tips"><p>一手持8–12kg哑铃，另一手扶头后，缓慢侧弯</p><p>注意两侧都练，不要只练一侧</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">自行车卷腹 🔑</span><span class="badge" style="background:#e5f0ff;color:#2980b9">4×20</span></div>
+      <div class="ei-en">Bicycle Crunch · 全腹+侧腰综合</div>
+      <div class="tips"><p>慢速！充分旋转腰部，肘碰对侧膝，不要赶速度</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">腿部画圆</span><span class="badge" style="background:#e5f0ff;color:#2980b9">3×10/侧</span></div>
+      <div class="ei-en">Leg Circle · 下腹难区</div>
+      <div class="tips"><p>平躺双腿伸直，单腿在空中画圆，腰背贴地</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">侧平板提髋</span><span class="badge" style="background:#e5f0ff;color:#2980b9">3×12/侧</span></div>
+      <div class="ei-en">Side Plank Hip Dip · 腰线</div>
+      <div class="tips"><p>侧平板基础上，髋部向下沉再推回，保持控制</p></div></div>
+     <div class="strip">🧘 <b>拉伸：</b>脊柱扭转各45s · 猫牛式×10 · 婴儿式60s</div>
+    </div>
+   </div>
+
+   <!-- D5 -->
+   <div class="card">
+    <div class="chdr" onclick="tog(this)">
+     <div class="chdr-l"><div class="dbadge" style="background:#f5eef8">🟣</div>
+      <div><h3>周五 — 腿臀加强</h3><div class="meta">进阶腿型 · 约70分钟</div></div></div>
+     <span class="chev">›</span></div>
+    <div class="cbody">
+     <div class="strip">🔥 <b>热身激活：</b>蚌式×20 + 臀桥×15 + 腿摆动×15/侧</div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">保加利亚分腿蹲 🔑</span><span class="badge" style="background:#f5eef8;color:#7d3c98">4×10/腿</span></div>
+      <div class="ei-en">Bulgarian Split Squat · 单腿力量，修饰大腿线条</div>
+      <div class="tips"><p>后脚放凳上，前腿下蹲至大腿平行地面</p><p>膝盖不超脚尖，保持躯干微前倾</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">腿举（宽距）</span><span class="badge" style="background:#f5eef8;color:#7d3c98">3×15</span></div>
+      <div class="ei-en">Wide Leg Press · 内收肌+臀</div>
+      <div class="tips"><p>双脚放平台上方，宽于肩，膝弯至90°不锁死</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">臀推加量 🔑</span><span class="badge" style="background:#f5eef8;color:#7d3c98">4×20</span></div>
+      <div class="ei-en">Hip Thrust · 本周最重次数最多</div>
+      <div class="tips"><p>比周二重5–10%，顶端停顿2秒，感受充分收缩</p><p>套弹力带+手臂向外推，矫正外翻</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">腿弯举（器械）</span><span class="badge" style="background:#f5eef8;color:#7d3c98">3×15</span></div>
+      <div class="ei-en">Leg Curl · 大腿后侧</div>
+      <div class="tips"><p>底端充分伸展，顶端2秒停顿，慢速放下</p></div></div>
+     <div class="ei"><div class="ei-top"><span class="ei-name">侧卧外展（弹力带）</span><span class="badge" style="background:#f5eef8;color:#7d3c98">3×20/侧</span></div>
+      <div class="ei-en">Banded Side-lying Abduction · 矫正外翻</div>
+      <div class="tips"><p>弹力带套大腿，动作缓慢有控制</p></div></div>
+     <div class="strip">🧘 <b>拉伸15min（必做！）：</b>鸽子式60s/侧 · 蝴蝶式拉伸90s · 髋屈肌60s/侧 · 小腿拉伸60s</div>
+    </div>
+   </div>
+
+  </div><!-- end train -->
+
+  <!-- ══════ DIET ══════ -->
+  <div class="tab" id="tab-diet">
+   <div class="mcard">
+    <h3>🎯 每日营养目标 · 57kg / 169cm · 塑身增肌</h3>
+    <div class="mgrid">
+     <div class="mc"><div class="v">1850</div><div class="l">热量 kcal</div></div>
+     <div class="mc"><div class="v" style="color:#69f0ae">100g</div><div class="l">蛋白质 ↑</div></div>
+     <div class="mc"><div class="v" style="color:#ffd740">175g</div><div class="l">碳水化合物</div></div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;opacity:.45;text-align:center">脂肪55–65g · 水2–2.5L · 休息日1650kcal</div>
+   </div>
+
+   <div class="slbl">🍳 一日餐单（训练日）</div>
+   <div class="mcard2">
+    <div class="mhdr"><span style="font-size:22px">🌅</span><div><b>早餐</b><div style="font-size:12px;color:var(--sub)">训练前1.5小时</div></div><div class="mcal">~450kcal</div></div>
+    <div class="mrow"><span>燕麦<span class="pb">碳水</span></span><span class="qty">60g干重</span></div>
+    <div class="mrow"><span>鸡蛋<span class="pb">蛋白</span></span><span class="qty">2个水煮</span></div>
+    <div class="mrow"><span>牛奶/豆浆<span class="pb">蛋白</span></span><span class="qty">200ml</span></div>
+    <div class="mrow"><span>香蕉</span><span class="qty">1根（训练前能量）</span></div>
+   </div>
+   <div class="mcard2">
+    <div class="mhdr"><span style="font-size:22px">☀️</span><div><b>午餐</b><div style="font-size:12px;color:var(--sub)">正餐，吃饱</div></div><div class="mcal">~550kcal</div></div>
+    <div class="mrow"><span>鸡胸肉/三文鱼<span class="pb">蛋白</span></span><span class="qty">150–180g</span></div>
+    <div class="mrow"><span>糙米/红薯<span class="pb">碳水</span></span><span class="qty">130g熟重</span></div>
+    <div class="mrow"><span>蔬菜（西兰花/菠菜等）</span><span class="qty">随意</span></div>
+   </div>
+   <div class="mcard2">
+    <div class="mhdr"><span style="font-size:22px">⚡</span><div><b>训练后30分钟内</b><div style="font-size:12px;color:var(--sub)">补蛋白最关键</div></div><div class="mcal">~300kcal</div></div>
+    <div class="mrow"><span>乳清蛋白粉+牛奶<span class="pb">蛋白↑↑</span></span><span class="qty">1勺+200ml</span></div>
+    <div class="mrow"><span style="color:var(--sub);font-size:13px">或：鸡蛋2个+希腊酸奶</span><span class="qty">替代蛋白粉</span></div>
+    <div class="mrow"><span>香蕉/面包片</span><span class="qty">补充糖原</span></div>
+   </div>
+   <div class="mcard2">
+    <div class="mhdr"><span style="font-size:22px">🌙</span><div><b>晚餐</b><div style="font-size:12px;color:var(--sub)">少碳水，多蛋白蔬菜</div></div><div class="mcal">~450kcal</div></div>
+    <div class="mrow"><span>鱼/虾/豆腐<span class="pb">蛋白</span></span><span class="qty">150g</span></div>
+    <div class="mrow"><span>大量蔬菜</span><span class="qty">随意</span></div>
+    <div class="mrow"><span>少量主食（可选）</span><span class="qty">糙米80g</span></div>
+   </div>
+
+   <div class="slbl">食物选择</div>
+   <div class="food2">
+    <div class="fcrd"><h4>🥩 优质蛋白</h4><div>鸡胸肉<br>三文鱼/虾<br>鸡蛋<br>希腊酸奶<br>豆腐/毛豆</div></div>
+    <div class="fcrd"><h4>🌾 优质碳水</h4><div>燕麦<br>糙米/藜麦<br>红薯<br>全麦面包<br>香蕉</div></div>
+    <div class="fcrd"><h4>🥑 好脂肪</h4><div>牛油果<br>坚果（少量）<br>橄榄油<br>三文鱼<br>亚麻籽</div></div>
+    <div class="fcrd"><h4 style="color:var(--red)">❌ 尽量避免</h4><div style="color:var(--red)">奶茶/含糖饮料<br>油炸食品<br>精制糖零食<br>酒精<br>加工食品</div></div>
+   </div>
+  </div>
+
+  <!-- ══════ RECORDS ══════ -->
+  <div class="tab" id="tab-log">
+   <div class="stats3">
+    <div class="sbox"><div class="sv" id="r-total" style="color:var(--blue)">0</div><div class="sl">总打卡次数</div></div>
+    <div class="sbox"><div class="sv" id="r-month" style="color:var(--green)">0</div><div class="sl">本月完成</div></div>
+    <div class="sbox"><div class="sv" id="r-best" style="color:var(--orange)">0</div><div class="sl">最长连续</div></div>
+   </div>
+   <div class="cal-wrap">
+    <h4>打卡日历（近8周）</h4>
+    <div class="cgrid" id="cgrid"></div>
+   </div>
+
+   <!-- 体型记录 -->
+   <div class="slbl">📏 体型记录</div>
+   <div class="meas-form">
+    <h4>记录今日数据</h4>
+    <div class="meas-grid">
+     <div class="meas-inp"><label>体重 (kg)</label><input type="number" id="m-weight" placeholder="58.0" step="0.1"></div>
+     <div class="meas-inp"><label>腰围 (cm)</label><input type="number" id="m-waist" placeholder="70"></div>
+     <div class="meas-inp"><label>臀围 (cm)</label><input type="number" id="m-hips" placeholder="90"></div>
+     <div class="meas-inp"><label>手臂 (cm)</label><input type="number" id="m-arm" placeholder="27"></div>
+    </div>
+    <button class="save-meas-btn" onclick="saveMeasurement()">保存记录</button>
+   </div>
+   <div class="meas-history" id="measHistory"></div>
+
+   <div class="slbl">最近训练记录</div>
+   <div class="hist-wrap" id="hist"></div>
+  </div>
+
+  <!-- ══════ 指南 ══════ -->
+  <div class="tab" id="tab-guide">
+   <div class="phase-banner ph-p1" id="phaseBanner">
+    <div class="pw">当前阶段</div>
+    <div class="pt" id="phaseTitle">Phase 1 · 建立基础</div>
+    <div class="ps" id="phaseSub">第1–4周 · 学习动作 · 轻重量高次数</div>
+   </div>
+
+   <div class="slbl">🛒 本周购物清单</div>
+   <div class="shop-card">
+    <div class="shop-hdr" style="background:#1a1a2e">🏪 Coles / Woolworths</div>
+    <div id="shopList"></div>
+   </div>
+
+  </div>
+
+ </div><!-- end content -->
+
+ <nav class="bottom-nav">
+  <button class="nav-btn active" onclick="sw('home',this)"><span class="ni">🏠</span>主页</button>
+  <button class="nav-btn" onclick="sw('train',this)"><span class="ni">🏋️</span>训练</button>
+  <button class="nav-btn" onclick="sw('diet',this)"><span class="ni">🥗</span>饮食</button>
+  <button class="nav-btn" onclick="sw('log',this)"><span class="ni">📊</span>记录</button>
+  <button class="nav-btn" onclick="sw('guide',this)"><span class="ni">📋</span>指南</button>
+ </nav>
+</div>
+
+<script>
+// ─── DATA ──────────────────────────────────────────────────────
+const WK=['','HIIT燃脂·腹部','腿臀·矫正外翻','肩膀·手臂','燃侧腰·有氧','腿臀加强',''];
+const MSGS=['加油！','好样的！','继续保持！','太厉害了！','势不可挡！','健身达人！','💪无敌！'];
+const WLBLS=['一','二','三','四','五'];
+
+function key(){return new Date().toISOString().split('T')[0]}
+function load(){return JSON.parse(localStorage.getItem('fc')||'[]')}
+function save(a){localStorage.setItem('fc',JSON.stringify(a))}
+function has(d){return load().some(c=>c.date===d)}
+
+function doCheckin(){
+  const a=load(),t=key();
+  if(!a.find(c=>c.date===t)){
+    a.push({date:t,workout:WK[new Date().getDay()]||'加练',ts:Date.now()});
+    save(a);
+  }
+}
+function undo(){save(load().filter(c=>c.date!==key()))}
+
+function streak(){
+  const s=new Set(load().map(c=>c.date));
+  let n=0,d=new Date();
+  if(!s.has(key()))d.setDate(d.getDate()-1);
+  for(;;){const k=d.toISOString().split('T')[0];if(s.has(k)){n++;d.setDate(d.getDate()-1)}else break}
+  return n;
+}
+function bestStreak(){
+  const dates=[...new Set(load().map(c=>c.date))].sort();
+  let best=0,cur=0,prev=null;
+  for(const d of dates){
+    if(prev){const diff=(new Date(d)-new Date(prev))/86400000;cur=diff===1?cur+1:1}else cur=1;
+    if(cur>best)best=cur;prev=d;
+  }
+  return best;
+}
+function monthCount(){
+  const m=new Date().toISOString().slice(0,7);
+  return load().filter(c=>c.date.startsWith(m)).length;
+}
+
+// ─── HOME ──────────────────────────────────────────────────────
+function renderHome(){
+  const now=new Date(),dow=now.getDay();
+  const ms=['一','二','三','四','五','六','七','八','九','十','十一','十二'];
+  const wns=['周日','周一','周二','周三','周四','周五','周六'];
+  const t=key();
+
+  document.getElementById('tdate').textContent=`${now.getFullYear()}年${ms[now.getMonth()]}月${now.getDate()}日`;
+  document.getElementById('tday').textContent=wns[dow]+(WK[dow]?` · ${WK[dow]}`:'  · 休息日');
+  const twk=document.getElementById('twk');
+  if(WK[dow]){twk.textContent=WK[dow];twk.style.display=''}
+  else twk.style.display='none';
+
+  // week dots
+  const mon=new Date(now);mon.setDate(now.getDate()-(dow===0?6:dow-1));
+  let whtml='';
+  for(let i=0;i<5;i++){
+    const d=new Date(mon);d.setDate(mon.getDate()+i);
+    const dk=d.toISOString().split('T')[0];
+    const done=has(dk),isToday=dk===t,future=d>now&&!isToday;
+    let cls='dot-circle';
+    if(done)cls+=' done';
+    else if(isToday)cls+=' today-undone';
+    else if(future)cls+=' future';
+    whtml+=`<div class="dot-wrap"><div class="${cls}">${done?'✓':WLBLS[i]}</div><div class="dlbl">${WLBLS[i]}</div></div>`;
+  }
+  document.getElementById('weekRow').innerHTML=whtml;
+
+  // button
+  const btn=document.getElementById('cbtn');
+  const todayDone=has(t);
+  const isTrainDay=dow>=1&&dow<=5;
+  if(todayDone){
+    btn.className='checkin-btn btn-done';
+    btn.innerHTML='✅ &nbsp;今日已打卡！';
+    document.getElementById('undoWrap').style.display='';
+  } else if(isTrainDay){
+    btn.className='checkin-btn btn-ready';
+    btn.innerHTML='💪 &nbsp;打卡完成！';
+    document.getElementById('undoWrap').style.display='none';
+  } else {
+    btn.className='checkin-btn btn-rest';
+    btn.innerHTML='😴 &nbsp;今天休息日 · 也可额外打卡';
+    document.getElementById('undoWrap').style.display='none';
+  }
+
+  // streak
+  const s=streak();
+  document.getElementById('snum').textContent=s;
+  document.getElementById('sfire').textContent=s>=7?'🔥':s>=3?'⚡':'💪';
+  document.getElementById('smsg').textContent=s>0?MSGS[Math.min(s-1,MSGS.length-1)]:'今天开始吧！';
+}
+
+function handleCheckin(){
+  if(has(key()))return;
+  doCheckin();
+  const btn=document.getElementById('cbtn');
+  btn.style.transform='scale(.95)';
+  setTimeout(()=>{btn.style.transform='';renderHome()},150);
+}
+function handleUndo(){
+  if(confirm('确定撤销今日打卡？')){undo();renderHome()}
+}
+
+// ─── RECORDS ───────────────────────────────────────────────────
+function renderRecords(){
+  const data=load();
+  const dset=new Set(data.map(c=>c.date));
+  const t=key();
+
+  document.getElementById('r-total').textContent=data.length;
+  document.getElementById('r-month').textContent=monthCount();
+  document.getElementById('r-best').textContent=bestStreak();
+
+  // calendar
+  const end=new Date();end.setHours(0,0,0,0);
+  const start=new Date(end);start.setDate(end.getDate()-55);
+  while(start.getDay()!==1)start.setDate(start.getDate()-1);
+  const dlbls=['一','二','三','四','五','六','日'];
+  let ch=dlbls.map(l=>`<div class="cdlbl">${l}</div>`).join('');
+  const d2=new Date(start);
+  while(d2<=end){
+    const k=d2.toISOString().split('T')[0];
+    ch+=`<div class="cc${dset.has(k)?' done':''}${k===t?' today':''}"></div>`;
+    d2.setDate(d2.getDate()+1);
+  }
+  document.getElementById('cgrid').innerHTML=ch;
+
+  // history
+  const recent=[...data].reverse().slice(0,12);
+  const hist=document.getElementById('hist');
+  if(!recent.length){hist.innerHTML='<div style="padding:22px;text-align:center;color:var(--sub);font-size:14px">还没有打卡记录，加油！💪</div>';return}
+  const wns=['周日','周一','周二','周三','周四','周五','周六'];
+  hist.innerHTML=recent.map(c=>{
+    const dd=new Date(c.date),mn=dd.getMonth()+1,dy=dd.getDate();
+    return`<div class="hrow"><div class="hicon">✅</div><div><div class="hname">${c.workout||'训练'}</div><div class="hdate">${mn}月${dy}日 ${wns[dd.getDay()]}</div></div></div>`;
+  }).join('');
+}
+
+// ─── MEASUREMENTS ──────────────────────────────────────────────
+function loadMeasurements(){return JSON.parse(localStorage.getItem('fitness_measurements')||'[]')}
+function saveMeasurements(a){localStorage.setItem('fitness_measurements',JSON.stringify(a))}
+
+function saveMeasurement(){
+  const w=document.getElementById('m-weight').value;
+  const wa=document.getElementById('m-waist').value;
+  const h=document.getElementById('m-hips').value;
+  const a=document.getElementById('m-arm').value;
+  if(!w&&!wa&&!h&&!a){alert('请至少填写一项数据');return}
+  const arr=loadMeasurements();
+  const today=key();
+  const idx=arr.findIndex(r=>r.date===today);
+  const rec={date:today,weight:w||null,waist:wa||null,hips:h||null,arm:a||null};
+  if(idx>=0)arr[idx]=rec;else arr.push(rec);
+  saveMeasurements(arr);
+  document.getElementById('m-weight').value='';
+  document.getElementById('m-waist').value='';
+  document.getElementById('m-hips').value='';
+  document.getElementById('m-arm').value='';
+  renderMeasurements();
+  const btn=document.querySelector('.save-meas-btn');
+  btn.textContent='已保存 ✅';setTimeout(()=>{btn.textContent='保存记录'},1500);
+}
+
+function renderMeasurements(){
+  const arr=[...loadMeasurements()].reverse().slice(0,10);
+  const el=document.getElementById('measHistory');
+  if(!arr.length){el.innerHTML='<div style="padding:16px;text-align:center;color:var(--sub);font-size:14px">暂无体型记录，记录第一次吧！</div>';return}
+  const rows=arr.map(r=>{
+    const dd=new Date(r.date),mn=dd.getMonth()+1,dy=dd.getDate();
+    const cells=[
+      r.weight?`<span class="mrow2"><b>${r.weight}</b>kg</span>`:'',
+      r.waist?`<span class="mrow2">腰<b>${r.waist}</b></span>`:'',
+      r.hips?`<span class="mrow2">臀<b>${r.hips}</b></span>`:'',
+      r.arm?`<span class="mrow2">臂<b>${r.arm}</b></span>`:'',
+    ].filter(Boolean).join(' ');
+    return`<div class="hrow"><div class="hicon">📏</div><div><div class="hname">${cells||'—'}</div><div class="hdate">${mn}月${dy}日</div></div></div>`;
+  }).join('');
+  el.innerHTML=rows;
+}
+
+// ─── GUIDE / SHOPPING LIST ─────────────────────────────────────
+const SHOP_ITEMS=[
+  {cat:'🥩 蛋白质',items:['鸡胸肉 ~1kg','三文鱼排 ×2','鸡蛋 ×12','希腊酸奶 ×4杯','低脂牛奶 1L','豆腐 ×2块']},
+  {cat:'🌾 碳水',items:['燕麦 500g','糙米 1kg','红薯 ×3个','全麦面包','意大利面 500g']},
+  {cat:'🥦 蔬菜',items:['西兰花 ×2棵','菠菜 1袋','黄瓜 ×2根','番茄 ×4个','牛油果 ×2个','西兰花茎']},
+  {cat:'🫙 储备',items:['橄榄油 500ml','蜂蜜','黑咖啡豆/粉','坚果混合 ×1袋','黑巧克力 >70%']},
+];
+
+function renderShopList(){
+  const saved=JSON.parse(localStorage.getItem('shop_checked')||'{}');
+  const html=SHOP_ITEMS.map(g=>{
+    const items=g.items.map(item=>{
+      const id='sh_'+item;
+      const checked=saved[id]?'checked':'';
+      return`<div class="shop-item-row"><input type="checkbox" class="shop-cb" id="${id}" ${checked} onchange="toggleShop('${id}')"><label for="${id}">${item}</label></div>`;
+    }).join('');
+    return`<div style="padding:8px 16px 4px;font-size:12px;font-weight:600;color:var(--sub);letter-spacing:.5px">${g.cat}</div>${items}`;
+  }).join('');
+  document.getElementById('shopList').innerHTML=html;
+
+  // phase banner
+  const total=load().length;
+  const week=Math.min(Math.ceil(total/3)+1,12);
+  let phase,title,sub;
+  if(week<=4){phase='ph-p1';title='Phase 1 · 建立基础';sub='第1–4周 · 学习动作 · 轻重量高次数'}
+  else if(week<=8){phase='ph-p2';title='Phase 2 · 力量提升';sub='第5–8周 · 渐进超负荷 · 复合动作为主'}
+  else{phase='ph-p3';title='Phase 3 · 塑形冲刺';sub='第9–12周 · 高强度 · Hip Thrust 100kg目标'}
+  const banner=document.getElementById('phaseBanner');
+  banner.className='phase-banner '+phase;
+  document.getElementById('phaseTitle').textContent=title;
+  document.getElementById('phaseSub').textContent=sub;
+}
+
+function toggleShop(id){
+  const saved=JSON.parse(localStorage.getItem('shop_checked')||'{}');
+  const el=document.getElementById(id);
+  if(el.checked)saved[id]=true;else delete saved[id];
+  localStorage.setItem('shop_checked',JSON.stringify(saved));
+}
+
+// ─── UTILS ─────────────────────────────────────────────────────
+function sw(name,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  document.querySelector('.content').scrollTop=0;
+  if(name==='log'){renderRecords();renderMeasurements();}
+  if(name==='guide')renderShopList();
+}
+function tog(hdr){
+  const b=hdr.nextElementSibling,o=b.classList.toggle('open');
+  hdr.classList.toggle('open',o);
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// ─── INIT ───────────────────────────────────────────────────────
+renderHome();
+</script>
+</body>
+</html>
